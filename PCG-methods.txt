@@ -1,0 +1,67 @@
+eligible methods:
+-Constructive or rule-based generation, or a grammar that controls
+structure and pacing (e.g. Cellular Automatons)
+-Search-based generation: a genetic algorithm or evolution strategy with a
+fitness function, or a quality-diversity method such as MAP-Elites. Fitness
+can come from level metrics, agent playthroughs, or both
+-Pattern-based generation: n-gram or Markov models, or wave function
+collapse and constraint solving, built from the framework's example levels.
+-Learned generation (PCG via machine learning) trained on the example
+levels, provided you can justify the scope for three weeks.
+-A hybrid, such as constructive generation followed by search-based
+repair
+
+PCG slides 1
+
+fractal/noise based map generation
+-diamond-square - translate heightmap to mario map somehow?
+
+kruskal algorithm
+-best for mazes - maybe not this?
+
+tile-based map generation
+-could be good?
+-take pre-existing mario level pieces and fit them together
+-doesn't seem eligible though
+-maybe make it part of the final generation algorithm somehow?
+--grammar breaks down into tiles?
+--graph grammar?
+
+PCG slides 2
+
+L-System
+-grammar where all applicable rules are applied simultaneously
+-could have grammar eventually resolve into tiles of a level?
+
+graph grammars
+-could be useful, if we can get a representation of the level as a graph working
+
+generate and test
+-need:
+--method to generate random maps
+--method to generate similar maps by modifying an existing map
+--function which, given a map, returns a score of how good the map is
+-basically, given a random map, try to generate similar but better maps
+-then use AI search (like local search) to maximize score
+
+search-based
+-search algorithm explores space of possible designs
+--stops when
+---a candidate satisfying minimum criteria of quality is found
+---OR after a fixed amount of search, returns best individual found so far
+-evaluation function can be:
+--evaluating only complete designs and measuring how good they are (good for hill-climbing algorithms)
+--evaluating partial designs, and measuring how close they are to completion (good for heuristic search algorithms (A*))
+
+PCG slides 3
+
+cellular automatons
+-seems good for this
+-generate random data, use other methods to make it into something usable
+-defined by a series of rules/conditions which translate a regular grid of data into a new regular  grid of data
+-conway's game of life is an example of this
+
+perlin noise
+-hard to translate heightmap to level data
+-maybe noise values close to 0 is air, and noise values close to 1 are blocks? idk
+
