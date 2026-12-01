@@ -20,6 +20,25 @@ public class LevelGenerator implements MarioLevelGenerator {
         return model.getMap();
     }
 
+    // Returns enemy of any type
+    private char generateRandomEnemy() {
+        char[] walking = MarioLevelModel.getEnemyCharacters(false);
+        char[] flying = MarioLevelModel.getEnemyCharacters(true);
+    
+        char[] enemies = new char[walking.length + flying.length];
+    
+        System.arraycopy(walking, 0, enemies, 0, walking.length);
+        System.arraycopy(flying, 0, enemies, walking.length, flying.length);
+    
+        return enemies[rand.nextInt(enemies.length)];
+    }
+    
+    // Returns enemy of a specific type (true for winged, false for walking)
+    private char generateRandomEnemy(boolean winged) {
+        char[] enemies = MarioLevelModel.getEnemyCharacters(winged);
+        return enemies[rand.nextInt(enemies.length)];
+    }
+
     private void placePipe(MarioLevelModel model, int x, int y, int height) {
         model.setRectangle(x, y - height + 1, 2, height, MarioLevelModel.PIPE);
     }
@@ -29,21 +48,21 @@ public class LevelGenerator implements MarioLevelGenerator {
     }
 
     // Builds a solid rectangle of ground at the given x,y position extending right and up the given width/height
-    private void buildPlateau(MarioLevelModel model, int x, int y, int height, int width) {
+    private void buildBlock(MarioLevelModel model, int x, int y, int height, int width) {
         model.setRectangle(x, y-height+1, width, height, MarioLevelModel.GROUND);
     }
 
     // Builds a ramp up from the given x,y position with the given width/height
     private void buildRampUp(MarioLevelModel model, int x, int y, int width) {
         for (int i = 0; i < width; i++) {
-            buildPlateau(model, x + i, y, i + 1, 1);
+            buildBlock(model, x + i, y, i + 1, 1);
         }
     }
 
     // Builds a ramp down from above the given x,y position with the given width/height
     private void buildRampDown(MarioLevelModel model, int x, int y, int width) {
         for (int i = 0; i < width; i++) {
-            buildPlateau(model, x + i, y, width - i, 1);
+            buildBlock(model, x + i, y, width - i, 1);
         }
     }
 
