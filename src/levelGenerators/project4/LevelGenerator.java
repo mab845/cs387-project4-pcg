@@ -16,6 +16,9 @@ import engine.core.MarioTimer;
 
 public class LevelGenerator implements MarioLevelGenerator {
     private final int GROUND_HEIGHT_FROM_BOTTOM = 5;
+    private final int CHUNK_WIDTH = 10;
+    private final int MAX_FEATURE_WIDTH = 3;
+    private final int STARTING_AREA_WIDTH = 1;
 
     private final String saveFilepath = "levels/project4/";
     private Random rand;
@@ -23,24 +26,61 @@ public class LevelGenerator implements MarioLevelGenerator {
     @Override
     public String getGeneratedLevel(MarioLevelModel model, MarioTimer timer) {
         this.rand = new Random();
+        final int LEVEL_WIDTH = model.getWidth();
+        final int LEVEL_HEIGHT = model.getHeight();
         final int GROUND_Y = model.getHeight() - GROUND_HEIGHT_FROM_BOTTOM;
+        final int SURFACE_Y = GROUND_Y - 1;
         final int BOTTOM_Y = model.getHeight() - 1;
+
+        final int TOTAL_CHUNKS = LEVEL_WIDTH / CHUNK_WIDTH;
+        final int EXCESS_TILES = LEVEL_WIDTH - TOTAL_CHUNKS * CHUNK_WIDTH;
         model.clearMap();
 
         // Basic solid ground across entire level
-        buildBlock(model, 0, BOTTOM_Y, GROUND_HEIGHT_FROM_BOTTOM, model.getWidth());
+        buildBlock(model, 0, BOTTOM_Y, GROUND_HEIGHT_FROM_BOTTOM, LEVEL_WIDTH);
+        
+        int chunkNum = STARTING_AREA_WIDTH;
+        while (chunkNum < TOTAL_CHUNKS) {
+            int chunksRemaining = TOTAL_CHUNKS - chunkNum;
+            int featureWidth = rand.nextInt(Math.min(chunksRemaining, MAX_FEATURE_WIDTH)) + 1; // Random width between 1-3 chunks, accounting for available space
+            int chunkStartX = EXCESS_TILES + chunkNum * CHUNK_WIDTH;
 
-        // Shallow hole
-        clearHole(model, 10, GROUND_Y, 6, 3);
+            // Randomly decide what to place in this chunk
+            int choice = rand.nextInt(5);
+            switch (choice) {
+                case 0:
+                    // Shallow hole
+                    clearHole(model, chunkStartX, GROUND_Y, 6, 3);
+                    break;
+                case 1:
+                    // Deep hole
+                    clearHoleToBottom(model, chunkStartX, GROUND_Y, 3);
+                    break;
+                case 2:
+                    // Ramp up
+                    buildRampUp(model, chunkStartX, SURFACE_Y, 4);
+                    break;
+                case 3:
+                    // Ramp down
+                    buildRampDown(model, chunkStartX, SURFACE_Y, 4);
+                    break;
+                case 4:
+                    // Pipe with random height
+                    int pipeHeight = rand.nextInt(3) + 2; // Height between 2 and 4
+                    placePipe(model, chunkStartX, SURFACE_Y, pipeHeight);
+                    break;
+            }
 
-        // Deep hole
-        clearHoleToBottom(model, 20, GROUND_Y,3);
+            // // Randomly place an enemy in this chunk
+            // if (rand.nextDouble() < 0.5) { // 50% chance to place an enemy
+            //     int enemyX = x + rand.nextInt(CHUNK_WIDTH);
+            //     int enemyY = GROUND_Y - 1; // Place enemy on the ground
+            //     char enemyType = generateRandomEnemy();
+            //     placeEnemy(model, enemyX, enemyY, enemyType);
+            // }
 
-        // Ramp up
-        buildRampUp(model, 30, GROUND_Y, 5);
-
-        // Ramp down
-        buildRampDown(model, 40, GROUND_Y, 5);
+            chunkNum += featureWidth;
+        }
 
         saveLevel(model);
         return model.getMap();
