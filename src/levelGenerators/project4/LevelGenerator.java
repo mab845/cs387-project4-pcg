@@ -1,5 +1,13 @@
 package levelGenerators.project4;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.util.Random;
 
 import engine.core.MarioLevelGenerator;
@@ -9,6 +17,7 @@ import engine.core.MarioTimer;
 public class LevelGenerator implements MarioLevelGenerator {
     private final int GROUND_HEIGHT_FROM_BOTTOM = 5;
 
+    private final String saveFilepath = "levels/project4/";
     private Random rand;
 
     @Override
@@ -33,6 +42,7 @@ public class LevelGenerator implements MarioLevelGenerator {
         // Ramp down
         buildRampDown(model, 40, GROUND_Y, 5);
 
+        saveLevel(model);
         return model.getMap();
     }
 
@@ -93,6 +103,26 @@ public class LevelGenerator implements MarioLevelGenerator {
     }
 
 
+
+    private void saveLevel(MarioLevelModel model) {
+        Path directory = Paths.get(saveFilepath);
+        try {
+            Files.createDirectories(directory);
+            int levelNumber = 1;
+            while (true) {
+                Path filename = directory.resolve("lvl-" + levelNumber + ".txt");
+                try {
+                    Files.write(filename, model.getMap().getBytes(StandardCharsets.UTF_8),
+                            StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+                    return;
+                } catch (FileAlreadyExistsException e) {
+                    levelNumber++;
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to save level in " + directory, e);
+        }
+    }
 
     @Override
     public String getGeneratorName() {
