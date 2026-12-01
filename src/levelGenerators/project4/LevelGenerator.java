@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.Random;
 
 import engine.core.MarioLevelGenerator;
@@ -42,7 +43,8 @@ public class LevelGenerator implements MarioLevelGenerator {
         int chunkNum = STARTING_AREA_WIDTH;
         while (chunkNum < TOTAL_CHUNKS) {
             int chunksRemaining = TOTAL_CHUNKS - chunkNum;
-            int featureWidth = rand.nextInt(Math.min(chunksRemaining, MAX_FEATURE_WIDTH)) + 1; // Random width between 1-3 chunks, accounting for available space
+            int featureChunkWidth = rand.nextInt(Math.min(chunksRemaining, MAX_FEATURE_WIDTH)) + 1; // Random width between 1-3 chunks, accounting for available space
+            int featureTileWidth = featureChunkWidth * CHUNK_WIDTH;
             int chunkStartX = EXCESS_TILES + chunkNum * CHUNK_WIDTH;
 
             // Randomly decide what to place in this chunk
@@ -71,15 +73,17 @@ public class LevelGenerator implements MarioLevelGenerator {
                     break;
             }
 
-            // // Randomly place an enemy in this chunk
-            // if (rand.nextDouble() < 0.5) { // 50% chance to place an enemy
-            //     int enemyX = x + rand.nextInt(CHUNK_WIDTH);
-            //     int enemyY = GROUND_Y - 1; // Place enemy on the ground
-            //     char enemyType = generateRandomEnemy();
-            //     placeEnemy(model, enemyX, enemyY, enemyType);
-            // }
+            // Randomly place an enemy in this chunk
+            if (rand.nextDouble() < 0.8) { // 80% chance to place an enemy
+                ArrayList<int[]> freeTiles = findEmptySurfaceTiles(model, chunkStartX, 0, chunkStartX + featureTileWidth, LEVEL_HEIGHT);
+                int[] coord = freeTiles.get(rand.nextInt(freeTiles.size()));
+                int enemyX = coord[0];
+                int enemyY = coord[1];
+                char enemyType = generateRandomEnemy();
+                placeEnemy(model, enemyX, enemyY, enemyType);
+            }
 
-            chunkNum += featureWidth;
+            chunkNum += featureChunkWidth;
         }
 
         saveLevel(model);
@@ -115,6 +119,40 @@ public class LevelGenerator implements MarioLevelGenerator {
         clearHole(model, x, y, width, model.getHeight() - y);
     }
 
+    
+
+
+    private ArrayList<int[]> findEmptyTiles(MarioLevelModel model, int x1, int y1, int x2, int y2) {
+        ArrayList<int[]> results = new ArrayList<int[]>();
+        for (int i = x1; i <= x2; i++) {
+            for (int j = y1; j <= y2; j++) {
+                if (i < 0 || i >= model.getWidth() || j < 0 || j >= model.getHeight()) continue; // bounds check
+
+                if (model.getBlock(i, j) == MarioLevelModel.EMPTY) {
+                    results.add(new int[] {i, j});
+                }
+            }
+        }
+        return results;
+    }
+
+    private ArrayList<int[]> findEmptySurfaceTiles(MarioLevelModel model, int x1, int y1, int x2, int y2) {
+        ArrayList<int[]> results = new ArrayList<int[]>();
+        for (int i = x1; i <= x2; i++) {
+            for (int j = y1; j <= y2; j++) {
+                if (i < 0 || i >= model.getWidth() || j < 0 || j >= model.getHeight()-1) continue; // bounds check
+
+                if (model.getBlock(i, j) == MarioLevelModel.EMPTY && isNonSpecialTile(model.getBlock(i, j+1))) {
+                    results.add(new int[] {i, j});
+                }
+            }
+        }
+        return results;
+    }
+
+
+
+
     private void placePipe(MarioLevelModel model, int x, int y, int height) {
         model.setRectangle(x, y - height + 1, 2, height, MarioLevelModel.PIPE);
     }
@@ -143,6 +181,16 @@ public class LevelGenerator implements MarioLevelGenerator {
     }
 
 
+
+
+    private boolean isNonSpecialTile(char tile) {
+        for (char solidTile : MarioLevelModel.getBlockNonSpecialTiles()) {
+            if (solidTile == tile) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private void saveLevel(MarioLevelModel model) {
         Path directory = Paths.get(saveFilepath);
