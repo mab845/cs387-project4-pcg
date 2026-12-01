@@ -62,7 +62,7 @@ public class LevelGenerator implements MarioLevelGenerator {
     }
 
     private void clearHoleToBottom(MarioLevelModel model, int x, int y, int width) {
-        model.setRectangle(x, y, width, model.getHeight() - y, MarioLevelModel.EMPTY);
+        clearHole(model, x, y, width, model.getHeight() - y);
     }
 
     private void placePipe(MarioLevelModel model, int x, int y, int height) {
