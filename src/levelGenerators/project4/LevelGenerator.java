@@ -96,7 +96,7 @@ public class LevelGenerator implements MarioLevelGenerator {
             }
 
             generationNumber++;
-        } while (!testLevelForCompletion(generationNumber, model.getMap(), 10));
+        } while (!testLevelForCompletion(generationNumber, model.getMap(), 3));
 
         saveLevel(model.getMap());
         return model.getMap();
