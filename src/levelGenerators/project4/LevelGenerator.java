@@ -7,17 +7,70 @@ import engine.core.MarioLevelModel;
 import engine.core.MarioTimer;
 
 public class LevelGenerator implements MarioLevelGenerator {
+    private final int GROUND_HEIGHT_FROM_BOTTOM = 5;
 
     private Random rand;
 
     @Override
     public String getGeneratedLevel(MarioLevelModel model, MarioTimer timer) {
         this.rand = new Random();
+        final int GROUND_Y = model.getHeight() - GROUND_HEIGHT_FROM_BOTTOM;
+        final int BOTTOM_Y = model.getHeight() - 1;
         model.clearMap();
 
-        // Generate here
+        // Basic solid ground across entire level
+        buildBlock(model, 0, BOTTOM_Y, GROUND_HEIGHT_FROM_BOTTOM, model.getWidth());
+
+        // Shallow hole
+        clearHole(model, 10, GROUND_Y, 6, 3);
+
+        // Deep hole
+        clearHoleToBottom(model, 20, GROUND_Y,3);
+
+        // Ramp up
+        buildRampUp(model, 30, GROUND_Y, 5);
+
+        // Ramp down
+        buildRampDown(model, 40, GROUND_Y, 5);
 
         return model.getMap();
+    }
+
+
+
+    // Builds a solid rectangle of ground at the given x,y position extending right and up the given width/height
+    private void buildBlock(MarioLevelModel model, int x, int y, int height, int width) {
+        model.setRectangle(x, y-height+1, width, height, MarioLevelModel.GROUND);
+    }
+
+    // Builds a ramp up from the given x,y position with the given width/height
+    private void buildRampUp(MarioLevelModel model, int x, int y, int width) {
+        for (int i = 0; i < width; i++) {
+            buildBlock(model, x + i, y, i + 1, 1);
+        }
+    }
+
+    // Builds a ramp down from above the given x,y position with the given width/height
+    private void buildRampDown(MarioLevelModel model, int x, int y, int width) {
+        for (int i = 0; i < width; i++) {
+            buildBlock(model, x + i, y, width - i, 1);
+        }
+    }
+
+    private void clearHole(MarioLevelModel model, int x, int y, int width, int depth) {
+        model.setRectangle(x, y, width, depth, MarioLevelModel.EMPTY);
+    }
+
+    private void clearHoleToBottom(MarioLevelModel model, int x, int y, int width) {
+        model.setRectangle(x, y, width, model.getHeight() - y, MarioLevelModel.EMPTY);
+    }
+
+    private void placePipe(MarioLevelModel model, int x, int y, int height) {
+        model.setRectangle(x, y - height + 1, 2, height, MarioLevelModel.PIPE);
+    }
+
+    private void placeEnemy(MarioLevelModel model, int x, int y, char enemyType) {
+        model.setBlock(x, y, enemyType);
     }
 
     // Returns enemy of any type
@@ -39,32 +92,7 @@ public class LevelGenerator implements MarioLevelGenerator {
         return enemies[rand.nextInt(enemies.length)];
     }
 
-    private void placePipe(MarioLevelModel model, int x, int y, int height) {
-        model.setRectangle(x, y - height + 1, 2, height, MarioLevelModel.PIPE);
-    }
 
-    private void placeEnemy(MarioLevelModel model, int x, int y, char enemyType) {
-        model.setBlock(x, y, enemyType);
-    }
-
-    // Builds a solid rectangle of ground at the given x,y position extending right and up the given width/height
-    private void buildBlock(MarioLevelModel model, int x, int y, int height, int width) {
-        model.setRectangle(x, y-height+1, width, height, MarioLevelModel.GROUND);
-    }
-
-    // Builds a ramp up from the given x,y position with the given width/height
-    private void buildRampUp(MarioLevelModel model, int x, int y, int width) {
-        for (int i = 0; i < width; i++) {
-            buildBlock(model, x + i, y, i + 1, 1);
-        }
-    }
-
-    // Builds a ramp down from above the given x,y position with the given width/height
-    private void buildRampDown(MarioLevelModel model, int x, int y, int width) {
-        for (int i = 0; i < width; i++) {
-            buildBlock(model, x + i, y, width - i, 1);
-        }
-    }
 
     @Override
     public String getGeneratorName() {
