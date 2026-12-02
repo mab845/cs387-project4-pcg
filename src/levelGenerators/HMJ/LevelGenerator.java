@@ -19,18 +19,22 @@ import engine.core.MarioTimer;
 import engine.helper.GameStatus;
 
 public class LevelGenerator implements MarioLevelGenerator {
-    private final int GROUND_HEIGHT_FROM_BOTTOM = 5;
-    private final int CHUNK_WIDTH = 10;
-    private final int MAX_FEATURE_WIDTH = 3;
-    private final int STARTING_AREA_CHUNK_WIDTH = 1;
+    private final int CHUNK_WIDTH = 6;
+    private final int MAX_FEATURE_WIDTH = 2;
+    private final int STARTING_AREA_CHUNK_WIDTH = 2; 
 
     private final String saveFilepath = "levels/HMJ/";
     private Random rand;
+
+    private enum FeatureType {
+        SHALLOW_HOLE, DEEP_PIT, RAMP_UP, RAMP_DOWN, PIPE, PLATFORM, QUESTION_CLUSTER, WIDE_PIT
+    }
 
     @Override
     public String getGeneratedLevel(MarioLevelModel model, MarioTimer timer) {
         this.rand = new Random();
         int generationNumber = 0;
+        int GROUND_HEIGHT_FROM_BOTTOM = rand.nextInt(1, 6);
 
         final int LEVEL_WIDTH = model.getWidth();
         final int LEVEL_HEIGHT = model.getHeight();
@@ -47,54 +51,59 @@ public class LevelGenerator implements MarioLevelGenerator {
             // Basic solid ground across entire level
             buildBlock(model, 0, BOTTOM_Y, GROUND_HEIGHT_FROM_BOTTOM, LEVEL_WIDTH);
             
+            FeatureType prevFeature = FeatureType.QUESTION_CLUSTER;
             int chunkNum = STARTING_AREA_CHUNK_WIDTH;
             while (chunkNum < TOTAL_CHUNKS) {
                 int chunksRemaining = TOTAL_CHUNKS - chunkNum;
                 int featureChunkWidth = rand.nextInt(Math.min(chunksRemaining, MAX_FEATURE_WIDTH)) + 1; // Random width between 1-3 chunks, accounting for available space
                 int featureTileWidth = featureChunkWidth * CHUNK_WIDTH;
                 int chunkStartX = EXCESS_TILES + chunkNum * CHUNK_WIDTH;
+                double progress = (double) chunkNum / TOTAL_CHUNKS;
 
-                // Randomly decide what to place in this chunk
-                int choice = rand.nextInt(8);
-                switch (choice) {
-                    case 0:
-                        clearHole(model, chunkStartX, GROUND_Y, 6, 3);
+                FeatureType current = chooseNextFeature(prevFeature, progress);
+
+                switch (current) {
+                    case SHALLOW_HOLE:
+                        clearHole(model, chunkStartX, GROUND_Y, 5, 3);
                         break;
-                    case 1:
-                        clearHoleToBottom(model, chunkStartX, GROUND_Y, 3);
+                    case DEEP_PIT:
+                        clearHoleToBottom(model, chunkStartX + 2, GROUND_Y, 3);
                         break;
-                    case 2:
+                    case RAMP_UP:
                         buildRampUp(model, chunkStartX, SURFACE_Y, 4);
                         break;
-                    case 3:
+                    case RAMP_DOWN:
                         buildRampDown(model, chunkStartX, SURFACE_Y, 4);
                         break;
-                    case 4:
+                    case PIPE:
                         int pipeHeight = rand.nextInt(3) + 2;
-                        placePipe(model, chunkStartX, SURFACE_Y, pipeHeight);
+                        placePipe(model, chunkStartX + 2, SURFACE_Y, pipeHeight);
                         break;
-                    case 5:
+                    case PLATFORM:
                         buildFloatingPlatform(model, chunkStartX + 2, SURFACE_Y - 3, Math.min(featureTileWidth - 4, 6));
                         break;
-                    case 6:
+                    case QUESTION_CLUSTER:
                         buildQuestionCluster(model, chunkStartX + 2, SURFACE_Y - 3, 5);
                         break;
-                    case 7:
-                        placeCoinRow(model, chunkStartX + 2, SURFACE_Y - 2, 5);
+                    case WIDE_PIT:
+                        buildWidePit(model, chunkStartX, SURFACE_Y, 10);
                         break;
                 }
-                // Randomly place an enemy in this chunk
-                if (rand.nextDouble() < 0.8) { // 80% chance to place an enemy
-                    ArrayList<int[]> freeTiles = findEmptySurfaceTiles(model, chunkStartX, 0, chunkStartX + featureTileWidth, LEVEL_HEIGHT);
-                    if (freeTiles.size() != 0) {
-                        int[] coord = freeTiles.get(rand.nextInt(freeTiles.size()));
-                        int enemyX = coord[0];
-                        int enemyY = coord[1];
-                        char enemyType = generateRandomEnemy();
-                        placeEnemy(model, enemyX, enemyY, enemyType);
+
+                // Scale enemy spawn chance and count as the player progresses
+                double enemyChance = 0.4 + (0.5 * progress);
+                int maxEnemies = progress > 0.6 ? 2 : 1;
+                if (rand.nextDouble() < enemyChance) {
+                    ArrayList<int[]> freeTiles = findEmptySurfaceTiles(model, chunkStartX, 0, chunkStartX + featureTileWidth - 1, LEVEL_HEIGHT);
+                    for (int e = 0; e < maxEnemies && !freeTiles.isEmpty(); e++) {
+                        int[] coord = freeTiles.remove(rand.nextInt(freeTiles.size()));
+                        // Introduce winged enemies only in the second half of the level
+                        char enemyType = progress > 0.5 ? generateRandomEnemy() : generateRandomEnemy(false);
+                        placeEnemy(model, coord[0], coord[1], enemyType);
                     }
                 }
 
+                prevFeature = current;
                 chunkNum += featureChunkWidth;
             }
 
@@ -105,7 +114,41 @@ public class LevelGenerator implements MarioLevelGenerator {
         return model.getMap();
     }
 
+    // Picks the next terrain feature using transition rules and level progression
+    private FeatureType chooseNextFeature(FeatureType prev, double progress) {
+        double roll = rand.nextDouble();
 
+        // Avoid back-to-back pits so the player has a landing zone
+        if (prev == FeatureType.DEEP_PIT || prev == FeatureType.SHALLOW_HOLE) {
+            return roll < 0.5 ? FeatureType.QUESTION_CLUSTER : FeatureType.PLATFORM;
+        }
+
+        //allow back-to-back wide pits (rarely)
+        if(prev == FeatureType.WIDE_PIT && roll < 0.1 && progress < 0.9){
+            return FeatureType.WIDE_PIT;
+        }
+
+        // Chain aerial sections together for cohesive pacing
+        if (prev == FeatureType.PLATFORM && roll < 0.45) {
+            return (roll < 0.15 && progress > 0.08 && progress < 0.9) ? FeatureType.WIDE_PIT : FeatureType.PLATFORM;
+        }
+
+        // Ramp up leads naturally into a ramp down or a pit
+        if (prev == FeatureType.RAMP_UP) {
+            return roll < 0.6 ? FeatureType.RAMP_DOWN : FeatureType.DEEP_PIT;
+        }
+
+        // Increase hazard frequency later in the level
+        double hazardThreshold = 0.25 + (0.35 * progress);
+        if (roll < hazardThreshold) {
+            return rand.nextDouble() < 0.5 ? FeatureType.DEEP_PIT : FeatureType.PIPE;
+        }
+
+        FeatureType[] safeOptions = {
+            FeatureType.PLATFORM, FeatureType.QUESTION_CLUSTER, FeatureType.RAMP_UP, FeatureType.SHALLOW_HOLE
+        };
+        return safeOptions[rand.nextInt(safeOptions.length)];
+    }
 
     // Builds a solid rectangle of ground at the given x,y position extending right and up the given width/height
     private void buildBlock(MarioLevelModel model, int x, int y, int height, int width) {
@@ -134,7 +177,12 @@ public class LevelGenerator implements MarioLevelGenerator {
         clearHole(model, x, y, width, model.getHeight() - y);
     }
 
-    
+    private void buildWidePit(MarioLevelModel model, int x, int y, int width){
+        clearHoleToBottom(model, x, y, width);
+        int startX = x + rand.nextInt(3, 7);
+        int platformWidth = width/4 + rand.nextInt(0, 3);
+        buildBlock(model, startX, y + 1, 1, platformWidth);
+    }
 
 
     private ArrayList<int[]> findEmptyTiles(MarioLevelModel model, int x1, int y1, int x2, int y2) {
