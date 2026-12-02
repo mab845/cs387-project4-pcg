@@ -24,7 +24,7 @@ public class LevelGenerator implements MarioLevelGenerator {
     private final int MAX_FEATURE_WIDTH = 3;
     private final int STARTING_AREA_CHUNK_WIDTH = 1;
 
-    private final String saveFilepath = "levels/project4/";
+    private final String saveFilepath = "levels/HMJ/";
     private Random rand;
 
     @Override
