@@ -43,3 +43,6 @@ Spawn chance: Scales up from ~40% to ~90% across the level.
 Enemy count: Capped at 1 enemy per feature for the first 60% of the level, increasing to up to 2 enemies per feature past 60%.
 
 Enemy types: Only walking enemies spawn in the first half (progress <= 0.5); winged enemies are added to the pool in the second half.
+
+Once the level is generated, the A* Baumgarten agent runs through it to ensure it is beatable. Once the agent beats it,
+the level is sent to a level file to be saved. If the agent cannot beat the level, the generation process starts over.
