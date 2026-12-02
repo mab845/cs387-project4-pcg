@@ -21,7 +21,8 @@ import engine.helper.GameStatus;
 public class LevelGenerator implements MarioLevelGenerator {
     private final int CHUNK_WIDTH = 6;
     private final int MAX_FEATURE_WIDTH = 2;
-    private final int STARTING_AREA_CHUNK_WIDTH = 2; 
+    private final int STARTING_AREA_CHUNK_WIDTH = 2;
+    private final double DESIRED_DIFFICULTY = 0.5;
 
     private final String saveFilepath = "levels/HMJ/";
     private Random rand;
@@ -129,7 +130,8 @@ public class LevelGenerator implements MarioLevelGenerator {
             }
 
             generationNumber++;
-        } while (!testLevelForCompletion(generationNumber, model.getMap(), 3));
+        } while (!testLevelForCompletion(generationNumber, model.getMap(), 3)
+                || !testLevelForDifficulty(generationNumber, model.getMap(), 10, DESIRED_DIFFICULTY));
 
         saveLevel(model.getMap());
         return model.getMap();
@@ -370,7 +372,7 @@ public class LevelGenerator implements MarioLevelGenerator {
         double durationSeconds = (System.nanoTime() - startTime) / 1_000_000_000.0;
 
         double successRate = (double) successCount / iterations;
-        boolean passed = successRate < desiredDifficulty;
+        boolean passed = successRate > desiredDifficulty;
 
         System.out.println("--- Generation " + generationNum+ " Pre-Save Test Results ---");
         System.out.println("Trials Passed: " + successCount + "/" + iterations);
