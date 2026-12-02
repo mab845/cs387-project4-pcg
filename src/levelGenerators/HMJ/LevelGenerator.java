@@ -123,6 +123,11 @@ public class LevelGenerator implements MarioLevelGenerator {
             return roll < 0.5 ? FeatureType.QUESTION_CLUSTER : FeatureType.PLATFORM;
         }
 
+        //allow back-to-back wide pits (rarely)
+        if(prev == FeatureType.WIDE_PIT && roll < 0.1 && progress < 0.9){
+            return FeatureType.WIDE_PIT;
+        }
+
         // Chain aerial sections together for cohesive pacing
         if (prev == FeatureType.PLATFORM && roll < 0.45) {
             return (roll < 0.15 && progress > 0.08 && progress < 0.9) ? FeatureType.WIDE_PIT : FeatureType.PLATFORM;
@@ -173,9 +178,10 @@ public class LevelGenerator implements MarioLevelGenerator {
     }
 
     private void buildWidePit(MarioLevelModel model, int x, int y, int width){
-        System.out.println("exists");
         clearHoleToBottom(model, x, y, width);
-        buildBlock(model, x + 3, y + 1, 1, width/4 + 1);
+        int startX = x + rand.nextInt(3, 7);
+        int platformWidth = width/4 + rand.nextInt(0, 3);
+        buildBlock(model, startX, y + 1, 1, platformWidth);
     }
 
 
