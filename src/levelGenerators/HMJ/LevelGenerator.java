@@ -1,4 +1,4 @@
-package levelGenerators.project4;
+package levelGenerators.HMJ;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
