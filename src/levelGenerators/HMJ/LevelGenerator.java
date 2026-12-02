@@ -19,7 +19,6 @@ import engine.core.MarioTimer;
 import engine.helper.GameStatus;
 
 public class LevelGenerator implements MarioLevelGenerator {
-    private final int GROUND_HEIGHT_FROM_BOTTOM = 5;
     private final int CHUNK_WIDTH = 6;
     private final int MAX_FEATURE_WIDTH = 2;
     private final int STARTING_AREA_CHUNK_WIDTH = 2; 
@@ -28,13 +27,14 @@ public class LevelGenerator implements MarioLevelGenerator {
     private Random rand;
 
     private enum FeatureType {
-        SHALLOW_HOLE, DEEP_PIT, RAMP_UP, RAMP_DOWN, PIPE, PLATFORM, QUESTION_CLUSTER
+        SHALLOW_HOLE, DEEP_PIT, RAMP_UP, RAMP_DOWN, PIPE, PLATFORM, QUESTION_CLUSTER, WIDE_PIT
     }
 
     @Override
     public String getGeneratedLevel(MarioLevelModel model, MarioTimer timer) {
         this.rand = new Random();
         int generationNumber = 0;
+        int GROUND_HEIGHT_FROM_BOTTOM = rand.nextInt(1, 6);
 
         final int LEVEL_WIDTH = model.getWidth();
         final int LEVEL_HEIGHT = model.getHeight();
@@ -85,6 +85,9 @@ public class LevelGenerator implements MarioLevelGenerator {
                     case QUESTION_CLUSTER:
                         buildQuestionCluster(model, chunkStartX + 2, SURFACE_Y - 3, 5);
                         break;
+                    case WIDE_PIT:
+                        buildWidePit(model, chunkStartX, SURFACE_Y, 10);
+                        break;
                 }
 
                 // Scale enemy spawn chance and count as the player progresses
@@ -122,7 +125,7 @@ public class LevelGenerator implements MarioLevelGenerator {
 
         // Chain aerial sections together for cohesive pacing
         if (prev == FeatureType.PLATFORM && roll < 0.45) {
-            return FeatureType.PLATFORM;
+            return (roll < 0.15 && progress > 0.08 && progress < 0.9) ? FeatureType.WIDE_PIT : FeatureType.PLATFORM;
         }
 
         // Ramp up leads naturally into a ramp down or a pit
@@ -169,7 +172,11 @@ public class LevelGenerator implements MarioLevelGenerator {
         clearHole(model, x, y, width, model.getHeight() - y);
     }
 
-    
+    private void buildWidePit(MarioLevelModel model, int x, int y, int width){
+        System.out.println("exists");
+        clearHoleToBottom(model, x, y, width);
+        buildBlock(model, x + 3, y + 1, 1, width/4 + 1);
+    }
 
 
     private ArrayList<int[]> findEmptyTiles(MarioLevelModel model, int x1, int y1, int x2, int y2) {
