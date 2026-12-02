@@ -55,31 +55,34 @@ public class LevelGenerator implements MarioLevelGenerator {
                 int chunkStartX = EXCESS_TILES + chunkNum * CHUNK_WIDTH;
 
                 // Randomly decide what to place in this chunk
-                int choice = rand.nextInt(5);
+                int choice = rand.nextInt(8);
                 switch (choice) {
                     case 0:
-                        // Shallow hole
                         clearHole(model, chunkStartX, GROUND_Y, 6, 3);
                         break;
                     case 1:
-                        // Deep hole
                         clearHoleToBottom(model, chunkStartX, GROUND_Y, 3);
                         break;
                     case 2:
-                        // Ramp up
                         buildRampUp(model, chunkStartX, SURFACE_Y, 4);
                         break;
                     case 3:
-                        // Ramp down
                         buildRampDown(model, chunkStartX, SURFACE_Y, 4);
                         break;
                     case 4:
-                        // Pipe with random height
-                        int pipeHeight = rand.nextInt(3) + 2; // Height between 2 and 4
+                        int pipeHeight = rand.nextInt(3) + 2;
                         placePipe(model, chunkStartX, SURFACE_Y, pipeHeight);
                         break;
+                    case 5:
+                        buildFloatingPlatform(model, chunkStartX + 2, SURFACE_Y - 3, Math.min(featureTileWidth - 4, 6));
+                        break;
+                    case 6:
+                        buildQuestionCluster(model, chunkStartX + 2, SURFACE_Y - 3, 5);
+                        break;
+                    case 7:
+                        placeCoinRow(model, chunkStartX + 2, SURFACE_Y - 2, 5);
+                        break;
                 }
-
                 // Randomly place an enemy in this chunk
                 if (rand.nextDouble() < 0.8) { // 80% chance to place an enemy
                     ArrayList<int[]> freeTiles = findEmptySurfaceTiles(model, chunkStartX, 0, chunkStartX + featureTileWidth, LEVEL_HEIGHT);
@@ -192,7 +195,28 @@ public class LevelGenerator implements MarioLevelGenerator {
         return enemies[rand.nextInt(enemies.length)];
     }
 
+    // Builds a jumpable brick platform suspended above the ground
+    private void buildFloatingPlatform(MarioLevelModel model, int x, int y, int width) {
+        if (width < 2) return;
+        model.setRectangle(x, y, width, 1, MarioLevelModel.NORMAL_BRICK);
+        if (rand.nextDouble() < 0.5) {
+            placeCoinRow(model, x, y - 1, width);
+        }
+    }
 
+    // Places a row of bricks with bumpable question blocks mixed in
+    private void buildQuestionCluster(MarioLevelModel model, int x, int y, int width) {
+        for (int i = 0; i < width; i++) {
+            char block = (i % 2 == 1)
+                    ? (rand.nextDouble() < 0.3 ? MarioLevelModel.SPECIAL_QUESTION_BLOCK : MarioLevelModel.COIN_QUESTION_BLOCK)
+                    : MarioLevelModel.NORMAL_BRICK;
+            model.setBlock(x + i, y, block);
+        }
+    }
+
+    private void placeCoinRow(MarioLevelModel model, int x, int y, int count) {
+        model.setRectangle(x, y, count, 1, MarioLevelModel.COIN);
+    }
 
 
     private boolean isNonSpecialTile(char tile) {
